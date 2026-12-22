@@ -18,7 +18,7 @@ const check = (name, ok, detail = "") => results.push({ name, ok: !!ok, detail: 
 const firstClose = async (q) => { if (await q.locator("#howto[open]").count()) await q.click("#howto-ok"); if (await q.evaluate(() => !!(window.Core && Core.coach && Core.coach.active()))) { await q.evaluate(() => { Core.coach.leave(); scrollTo(0, 0); }); await q.waitForTimeout(100); } }; // はじめての練習の吹き出しをやめてホームへ（sync-template の migrateFirstQa が足した）
 const G = createRequire(import.meta.url)(path.join(root, "data.js"));
 
-const PINS = "hachi:1:4.1,domino:2.0.2.5:1.4:空のまま生まれる生き残る,gardner:2:2.3.0,ltri:2.0.2.2:6マス4マス7マス2マス,crash:3.0.3.2:6マス11マス9マス8マス,level:0:2.1.3,turing:2:3.0.2,far2:4.0.2.3:7:右下へ7マス左下へ28マス左下へ6マス左下へ7マス;boat:7.0.2.3:3.5:生まれる消える生き残る,tub:6.0.2.2:3.2:生き残る生まれる空のまま,diag3:7.0.2.3:3マス2マス4マス1マス,loaf:2.0.2.2:3.2:消える空のまま生まれる生き残る,risk:1:1.2.4,crash:4.2.2.2:11マス9マス8マス10マス,far2:4.0.2.3:11:左下へ11マス左下へ10マス左下へ22マス右上へ11マス,eat:0.2.2.2:9マス10マス12マス15マス;tub:2.0.3.3:5.4:生まれる空のまま生き残る,blinker:3.0.3.2:3.3:生き残る生まれる空のまま,loaf:4.0.2.2:4.4:生まれる空のまま生き残る消える,row4:1.0.2.2:2.4:空のまま生まれる消える生き残る,turing:0:3.1.2,row5:4.0.2.5:11マス8マス12マス9マス,ring:1.0.2.2:5マス6マス9マス8マス,risk:0:0.1.4"; // 過去の日の問題の印（変わったら過去の日の問題が変わった印。種類・言い方は足すだけでも変わる）
+const PINS = "hachi:1:4.1,domino:2.0.2.5:1.4:空のまま生まれる生き残る,gardner:2:2.3.0,ltri:2.0.2.2:6マス4マス7マス2マス,crash:3.0.3.2:6マス11マス9マス8マス,level:0:2.1.3,turing:2:3.0.2,far2:4.0.2.3:7:右下へ7マス左下へ28マス左下へ6マス左下へ7マス;boat:7.0.2.3:3.5:生まれる消える生き残る,tub:6.0.2.2:3.2:生き残る生まれる空のまま,diag3:7.0.2.3:3マス2マス4マス1マス,loaf:2.0.2.2:3.2:消える空のまま生まれる生き残る,risk:1:1.2.4,crash:4.2.2.2:11マス9マス8マス10マス,far2:4.0.2.3:11:左下へ11マス左下へ10マス左下へ22マス右上へ11マス,eat:0.2.2.2:9マス10マス12マス15マス;boat:1.0.2.3:3.5:生まれる生き残る消える,block:5.0.3.2:3.3:消える生まれる生き残る,far1:2.0.2.2:2:左上へ3マス左上へ4マス左上へ2マス右上へ2マス,beacon:3.0.2.2:5マス9マス8マス11マス,side:6.2.2.5:6マス11マス7マス9マス,row5:4.0.2.5:9マス10マス8マス12マス,tet:0.0.2.2:8マス7マス4マス6マス,risk:0:2.0.3"; // 3つ目は 2026-12-24（2027-01-01 だったが、上級の決まりを 2026-12-25 から変えたので、変わらない日に替えた。2026-12-22） // 過去の日の問題の印（変わったら過去の日の問題が変わった印。種類・言い方は足すだけでも変わる）
 // ---- 1. 問題の作り方（ブラウザを使わない）----
 // ライフゲームのきまり（B3/S23）を、data.js とは別のやり方（2次元の配列）で書いた。data.js の答えがこれと合うかを見る
 // 出典：LifeWiki「Conway's Game of Life」https://conwaylife.com/wiki/Conway%27s_Game_of_Life（2026-11-27 に読んだ）
@@ -100,8 +100,21 @@ const OKSRC = /^https:\/\/(conwaylife\.com\/wiki\/Conway%27s_Game_of_Life|dl\.tu
   check("2か月のうちに30種類が全部出る・前の日と同じ組の日が少ない", cover.size === 30 && sameAsPrev < 20, `${cover.size}種類・前の日と同じ ${sameAsPrev}日`);
   // 過去の日の問題が変わらない（data.js を直したときの見張り。値は 2026-11-27 に作ったもの）
   // 1問目だけでなく、いくつかの日の5問と上級3問の全部（種類と言い方・選び肢の印）を見る（種類や言い方を足すと、全部の日の問題が変わるため。shigaisen-yomi #1 の CodeRabbit）
-  const snap = ["2026-11-24", "2026-11-25", "2027-01-01"].map((d) => [...G.dailyTags(d), ...G.hardTags(d)].map((t) => { const P = G.make(t); return `${P.kind}:${P.v}`; }).join(",")).join(";");
-  check("過去の日（2026-11-24・11-25・2027-01-01）の5問と上級3問が作ったときのまま（種類・言い方を足す・並べ替える・消すと変わる）", snap === PINS, snap);
+  const snap = ["2026-11-24", "2026-11-25", "2026-12-24"].map((d) => [...G.dailyTags(d), ...G.hardTags(d)].map((t) => { const P = G.make(t); return `${P.kind}:${P.v}`; }).join(",")).join(";");
+  check("過去の日（2026-11-24・11-25・12-24）の5問と上級3問が作ったときのまま（種類・言い方を足す・並べ替える・消すと変わる）", snap === PINS, snap);
+}
+
+{
+  // 上級：2026-12-25 から、前の日の上級と同じ種類を出さない（2026-12-22 おもしろさ：上級が前の日と同じ種類だった）。それより前の日は変えない
+  const oldHard = ["2026-11-27", "2026-12-24"].map((d) => G.hardTags(d).join(",")).join(";");
+  check("上級：2026-12-24 までの上級が変わらない（過去の日の問題を変えない）", oldHard === "level|2026-11-27:h0,eat|2026-11-27:h1,far2|2026-11-27:h2;row5|2026-12-24:h0,tet|2026-12-24:h1,risk|2026-12-24:h2", oldHard);
+  let rep = 0, nh = 0, pk = null;
+  for (let i = 0; i < 365 * 3; i++) {
+    const d = new Date(Date.parse("2026-12-25") + i * 864e5).toISOString().slice(0, 10), ks = G.hardTags(d).map((t) => t.split("|")[0]);
+    if (pk) for (const k of ks) { nh++; if (pk.has(k)) rep++; }
+    pk = new Set(ks);
+  }
+  check("上級：2026-12-25 から3年分、前の日の上級と同じ種類が0（game-fun の「前の日の上級」）", rep === 0 && nh > 0, `${rep}/${nh}`);
 }
 
 // ---- 2. ファイルの中身 ----
