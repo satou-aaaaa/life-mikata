@@ -239,9 +239,27 @@
     const R = rng(seedOf("day:" + date)), e = pickN(R, kindsOf(0), 2), n = pickN(R, kindsOf(1), 2), h = pickN(R, kindsOf(2), 1);
     return [...e, ...n, ...h].map((id, i) => `${id}|${date}:d${i}`);
   }
+  // 上級：むずかしい3問（今日のむずかしいと別の種類）。HARD_FROM の日からは、前の日の上級に出た種類も避ける（毎日の上級で同じ問いが続かない。2026-12-22。過去の日は変えない）
+  const HARD_FROM = "2026-12-25", HARD_DAYS = 9000, hardMemo = {};
+  const nextDay = (date) => new Date(Date.parse(date) + 864e5).toISOString().slice(0, 10);
+  // 上級の1日分。prev は前の日の上級の種類（HARD_FROM より前の日・prev が無いときは避けない）
+  function hardOf(date, prev) {
+    const dh = dailyTags(date)[4].split("|")[0], R = rng(seedOf("hard:" + date)), all = kindsOf(2).filter((x) => x !== dh);
+    const fresh = prev ? all.filter((x) => !prev.has(x)) : all, pool = fresh.length >= 3 ? fresh : all;
+    return pickN(R, pool, 3).map((id, i) => `${id}|${date}:h${i}`);
+  }
+  // HARD_FROM から日ごとに順に作って覚える（前の日を呼び出して遡らない。遡ると遠い日で呼び出しが深くなり落ちる）。HARD_FROM から HARD_DAYS 日をこえる日は避けない
   function hardTags(date) {
-    const dh = dailyTags(date)[4].split("|")[0], R = rng(seedOf("hard:" + date)), h = pickN(R, kindsOf(2).filter((x) => x !== dh), 3);
-    return h.map((id, i) => `${id}|${date}:h${i}`);
+    if (hardMemo[date]) return hardMemo[date];
+    const n = Math.round((Date.parse(date) - Date.parse(HARD_FROM)) / 864e5);
+    if (!(n >= 0 && n <= HARD_DAYS)) return hardOf(date, null);
+    let d = HARD_FROM, prev = null;
+    for (let i = 0; i <= n; i++) {
+      if (!hardMemo[d]) hardMemo[d] = hardOf(d, prev);
+      prev = new Set(hardMemo[d].map((t) => t.split("|")[0]));
+      d = nextDay(d);
+    }
+    return hardMemo[date];
   }
 
   const LMK = { svgOf, KINDS, BY, GROUPS, GRP_WHY, LV, SRC, PAT, MEDIA, RULE, step, run, fate, nb, cellFate, orient, kindsOf, seedOf, rng, make, keyOf, dailyTags, hardTags, pickN };
