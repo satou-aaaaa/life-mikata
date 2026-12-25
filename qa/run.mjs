@@ -602,6 +602,17 @@ const ng = results.filter((r) => !r.ok);
   }
   check("決まりの問いで、正解だけがいちばん長い割合が 40% 以下", n >= 100 && long / n <= 0.4, `${long}/${n}`);
 }
+// 決まりの問い（文の選び肢）で、ある言葉（だが・必ず…）を含む選び肢ばかりが正解にならない（game-fun の cueWords と同じ数え方：練習の種 fun0〜29。直す前「だが」の100%（34件・でたらめ28%）・目安 でたらめ+30 ポイント以内）
+{
+  const CUES = ["ただし", "でも", "だが", "しかし", "とは限らない", "必ず", "すべて", "絶対", "だけ", "いつでも", "どんな場合も"], samples = [];
+  for (const k of G.KINDS) for (let s = 0; s < 30; s++) {
+    const P = G.make(`${typeof k === "string" ? k : k.id}|fun${s}`); if (!P || P.type !== "fact") continue;
+    for (const o of P.opts) samples.push({ text: o, yes: o === P.ans });
+  }
+  const base = samples.filter((x) => x.yes).length / samples.length;
+  const bad = CUES.map((c) => { const h = samples.filter((x) => x.text.includes(c)); return { c, n: h.length, r: h.length ? h.filter((x) => x.yes).length / h.length : 0 }; }).filter((x) => x.n >= 20 && Math.abs(x.r - base) > 0.3).map((x) => `「${x.c}」${x.n}件で正解 ${Math.round(x.r * 100)}%（全体 ${Math.round(base * 100)}%）`);
+  check("決まりの問いで、ある言葉を含む選び肢ばかりが正解にならない（でたらめ+30 ポイント以内）", samples.length >= 300 && bad.length === 0, bad.join("・") || `${samples.length}件`);
+}
 const md = `# 見方をかえる QA\n\n${results.map((r) => `- ${r.ok ? "✅" : "❌"} ${r.name}${r.detail ? `（${r.detail}）` : ""}`).join("\n")}\n\n${ng.length ? `❌ ${ng.length}件` : `✅ ${results.length}項目すべて通過`}\n`;
 mkdirSync(path.join(root, "qa-report"), { recursive: true });
 writeFileSync(path.join(root, "qa-report/report.md"), md);
